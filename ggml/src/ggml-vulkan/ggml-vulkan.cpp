@@ -17212,6 +17212,20 @@ void ggml_vk_graph_optimize(ggml_backend_t backend, struct ggml_cgraph * graph, 
         return;
     }
 
+    // the fused RMS_NORM_MUL_ROPE shader cannot write over the norm input, so keep it allocated until the rope output is computed
+    for (int i = 0; i < graph->n_nodes; ++i) {
+        ggml_tensor * rope = graph->nodes[i];
+        ggml_tensor * mul  = rope->src[0];
+        if (rope->op != GGML_OP_ROPE || !mul || mul->op != GGML_OP_MUL) {
+            continue;
+        }
+        for (ggml_tensor * rms : { mul->src[0], mul->src[1] }) {
+            if (rms && rms->op == GGML_OP_RMS_NORM) {
+                params->add_alloc_dep(params->user_data, rms->src[0], rope);
+            }
+        }
+    }
+
     auto const &is_empty = [](const ggml_tensor * node) -> bool {
         return node->op == GGML_OP_NONE || node->op == GGML_OP_RESHAPE || node->op == GGML_OP_TRANSPOSE || node->op == GGML_OP_VIEW || node->op == GGML_OP_PERMUTE;
     };
