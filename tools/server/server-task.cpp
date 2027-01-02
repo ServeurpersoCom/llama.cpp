@@ -439,11 +439,19 @@ static void anthropic_stream_emit(
     }
 }
 
+// Plain completion serializers read content.text directly.
+static bool is_plain_completion(task_response_type type) {
+    return type == TASK_RESPONSE_TYPE_NONE || type == TASK_RESPONSE_TYPE_OAI_CMPL;
+}
+
 //
 // server_task_result_cmpl_final
 //
 void server_task_result_cmpl_final::update(task_result_state & state) {
     is_updated = true;
+    if (is_plain_completion(res_type)) {
+        return;
+    }
     oaicompat_msg = state.update_chat_msg(content, false, oaicompat_msg_diffs);
 
     oai_resp_id = state.oai_resp_id;
@@ -1060,6 +1068,9 @@ void server_task_result_cmpl_partial::update(task_result_state & state) {
     is_updated = true;
     if (is_begin) {
         return; // begin marker only flushes headers, skip parsing
+    }
+    if (is_plain_completion(res_type)) {
+        return;
     }
     state.update_chat_msg(content, true, oaicompat_msg_diffs);
 

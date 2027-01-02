@@ -2241,6 +2241,61 @@ static void test_pcm_f32_to_s16(testing & t) {
     t.assert_true ("empty",          pcm_f32_to_s16(nullptr, 0).empty());
 }
 
+static void check_plain_completion(testing & t, task_response_type type, const json & response,
+                                   const task_result_state & state, const char * expected) {
+    const auto & text = type == TASK_RESPONSE_TYPE_NONE ? response.at("content") : response.at("choices").at(0).at("text");
+    t.assert_true("plain completion preserves text", text == expected);
+    t.assert_true("plain completion skips chat parsing", state.chat_session.msg().content.empty());
+}
+
+static void test_completion_stream_parsing(testing & t) {
+    for (auto type : {TASK_RESPONSE_TYPE_NONE, TASK_RESPONSE_TYPE_OAI_CMPL, TASK_RESPONSE_TYPE_OAI_CHAT}) {
+        task_result_state state;
+        int n = 0;
+        for (const char * piece : {"Hello", " world"}) {
+            server_task_result_cmpl_partial result{};
+            result.res_type = type;
+            result.n_decoded = ++n;
+            result.content.append(piece, n);
+            result.update(state);
+
+            if (type == TASK_RESPONSE_TYPE_OAI_CHAT) {
+                t.assert_equal("one chat delta", size_t(1), result.oaicompat_msg_diffs.size());
+                t.assert_true("chat delta matches chunk", result.oaicompat_msg_diffs.at(0).content_delta == piece);
+            } else {
+                check_plain_completion(t, type, result.to_json(), state, piece);
+            }
+        }
+    }
+}
+
+static void test_completion_final_parsing(testing & t) {
+    for (auto type : {TASK_RESPONSE_TYPE_NONE, TASK_RESPONSE_TYPE_OAI_CMPL, TASK_RESPONSE_TYPE_OAI_CHAT}) {
+        for (bool stream : {false, true}) {
+            task_result_state state;
+            server_task_result_cmpl_final result{};
+            result.res_type = type;
+            result.stream = stream;
+            result.stop = STOP_TYPE_EOS;
+            if (stream) {
+                server_task_result_cmpl_partial chunk{};
+                chunk.res_type = type;
+                chunk.content.append("Hello", 1);
+                chunk.update(state);
+            } else {
+                result.content.append("Hello", 1);
+            }
+            result.update(state);
+
+            if (type == TASK_RESPONSE_TYPE_OAI_CHAT) {
+                t.assert_true("final chat message", result.oaicompat_msg.content == "Hello");
+            } else {
+                check_plain_completion(t, type, result.to_json(), state, stream ? "" : "Hello");
+            }
+        }
+    }
+}
+
 static void test_responses_tool_output_items(testing & t, stop_type stop, size_t expected_arguments_done) {
     server_task_result_cmpl_final result{};
     result.oaicompat_msg.role              = "assistant";
@@ -2430,6 +2485,8 @@ int main(int argc, char ** argv) {
     t.test("anthropic_text_content",          test_anthropic_text_content);
     t.test("anthropic_stream_lifecycle",      test_anthropic_stream_lifecycle);
     t.test("pcm_f32_to_s16",                  test_pcm_f32_to_s16);
+    t.test("completion_final_parsing",        test_completion_final_parsing);
+    t.test("completion_stream_parsing",       test_completion_stream_parsing);
     t.test("responses_tool_output_items",     [](testing & t) { test_responses_tool_output_items(t, STOP_TYPE_EOS, 2); });
     t.test("responses_truncated_tool",        [](testing & t) { test_responses_tool_output_items(t, STOP_TYPE_LIMIT_TOKEN, 1); });
     t.test("responses_truncated_item_status", test_responses_truncated_item_status);
