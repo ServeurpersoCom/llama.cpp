@@ -150,15 +150,15 @@ deepseek4           ,1   ,decode  ,MUL_MAT_ID+GLU_MMVF         ,      4
 deepseek4           ,1   ,any     ,RMS_NORM+MUL                ,     20
 deepseek4           ,1   ,any     ,ROPE+VIEW+SET_ROWS          ,      6
 deepseek4           ,1   ,any     ,TOPK_MOE_SQRT_SOFTPLUS_BIAS_NORM_CLAMP,      4
-deepseek41          ,1   ,any     ,MOE_WEIGHTED_REDUCTION      ,      6
-deepseek41          ,1   ,any     ,MUL+ADD+UNARY+SCALE         ,     13
-deepseek41          ,1   ,any     ,MUL+ADD+UNARY+SCALE+DSV4_HC_PRE,     11
-deepseek41          ,1   ,decode  ,MUL_MAT+ADD_MMVF            ,      6
-deepseek41          ,1   ,decode  ,MUL_MAT+GLU_MMVF            ,      6
-deepseek41          ,1   ,decode  ,MUL_MAT_ID+GLU_MMVF         ,      6
-deepseek41          ,1   ,any     ,RMS_NORM+MUL                ,     31
-deepseek41          ,1   ,any     ,ROPE+VIEW+SET_ROWS          ,      6
-deepseek41          ,1   ,any     ,TOPK_MOE_SQRT_SOFTPLUS_BIAS_NORM_BIAS,      6
+deepseek41          ,1   ,any     ,MOE_WEIGHTED_REDUCTION      ,      7
+deepseek41          ,1   ,any     ,MUL+ADD+UNARY+SCALE         ,     15
+deepseek41          ,1   ,any     ,MUL+ADD+UNARY+SCALE+DSV4_HC_PRE,     13
+deepseek41          ,1   ,decode  ,MUL_MAT+ADD_MMVF            ,      7
+deepseek41          ,1   ,decode  ,MUL_MAT+GLU_MMVF            ,      7
+deepseek41          ,1   ,decode  ,MUL_MAT_ID+GLU_MMVF         ,      7
+deepseek41          ,1   ,any     ,RMS_NORM+MUL                ,     35
+deepseek41          ,1   ,any     ,ROPE+VIEW+SET_ROWS          ,      7
+deepseek41          ,1   ,any     ,TOPK_MOE_SQRT_SOFTPLUS_BIAS_NORM_BIAS,      7
 domynedge           ,0   ,decode  ,MUL_MAT+ADD_MMVF            ,      6
 domynedge           ,0   ,decode  ,MUL_MAT+GLU_MMVF            ,      2
 domynedge           ,0   ,any     ,RMS_NORM+MUL                ,      7
